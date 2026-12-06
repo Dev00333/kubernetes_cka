@@ -1,0 +1,14 @@
+kind: Pod
+apiVersion: v1
+metadata:
+  name: ngnix-pod
+  labels:
+    env: demo
+    type: frontend
+spec:
+  containers:
+    - name: ngnix-container
+      image: nginx:latest
+      ports:
+        - containerPort: 80
+          protocol: TCP

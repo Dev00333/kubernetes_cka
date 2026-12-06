@@ -1,0 +1,36 @@
+pods:
+- Smallest deployable unit in Kubernetes; runs one or more containers sharing network and storage.
+- Created using either imperative or declarative methods:
+    * Imperative: CLI commands to create/manage pods directly
+      - kubectl run <pod-name> --image=<image>:<version> --port=<port> --labels=<k=v> --env=<K=V> --namespace=<ns> --restart=Always
+    * Declarative: Defining desired state in a .yaml manifest and running `kubectl apply -f pod.yaml`
+
+# pod.yaml format
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: <pod_name>
+  namespace: <namespace_name> # defaults to 'default' if omitted
+  labels:
+    app: <pod_name>
+    tier: <custom_label_value>
+spec:
+  containers: # A single pod can run one or multiple containers
+    - name: <container_name>
+      image: <container_image_name>:<version>
+      ports:
+        - containerPort: <port_container_listens_on> # Informational; containers in the same pod share localhost
+          protocol: TCP # TCP (default), UDP, or SCTP
+      env:
+        - name: <ENV_NAME>
+          value: "<env_value>"
+      volumeMounts: # Used whenever any volume (emptyDir, ConfigMap, Secret, PVC, etc.) is attached
+        - name: <volume_name>
+          mountPath: <path_inside_container>
+  volumes:
+    - name: <volume_name>
+      emptyDir: {} # Other common types: configMap, secret, persistentVolumeClaim, hostPath
+
+- Tip: Use an imperative command to generate a declarative YAML template without creating the resource:
+  kubectl run nginx --image=nginx:1.27-alpine --dry-run=client -o yaml > pod.yaml
