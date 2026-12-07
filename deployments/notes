@@ -1,0 +1,62 @@
+* Deployment is just a controller: it does not have its own logical ports, attached volumes, or network interfaces—it holds the desired configuration for ReplicaSets and Pods.
+* It manages ReplicaSets by upgrading or rolling back Pod versions seamlessly.
+* Two native upgrade strategies exist under spec.strategy.type:
+    - RollingUpdate (default): gradually replaces old Pods with new Pods using maxSurge and maxUnavailable.
+    - Recreate: scales the old ReplicaSet down to 0 Pods before scaling the new ReplicaSet up (causes downtime).
+* Manifest comparison across controllers:
+    - Deployment and ReplicaSet manifests have identical structure except kind: Deployment vs kind: ReplicaSet (plus optional spec.strategy fields on Deployment).
+    - ReplicationController and ReplicaSet manifests are nearly identical except:
+        * kind: ReplicationController (apiVersion: v1) vs kind: ReplicaSet (apiVersion: apps/v1)
+        * selector format: ReplicationController supports equality-based key-value selectors only, whereas ReplicaSet uses selector.matchLabels and set-based matchExpressions.
+* Progression of Pod controllers:
+    - ReplicationController (legacy) ---> ReplicaSet ---> Deployment (controller of ReplicaSets)
+* Sample Deployment manifest:
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: <deployment_name>
+  labels:
+    <deployment_label_key>: <deployment_label_value>
+spec:
+  replicas: <number_of_replicas>
+  selector:
+    matchLabels:
+      <pod_label_key>: <pod_label_value>  # Must match template.metadata.labels
+  template:
+    metadata:
+      labels:
+        <pod_label_key>: <pod_label_value>
+    spec:
+      containers:
+        - name: <name_of_container>
+          image: <name_of_image>:<version_of_image>  # Uses local image if cached (based on imagePullPolicy), otherwise pulls from the configured registry
+          ports:
+            - containerPort: <any_container_port>
+          volumeMounts:  # Optional list of volume mounts for this container
+            - name: <volume_name>
+              mountPath: <path_inside_container>
+          env:  # Optional list of environment variables
+            - name: <env_name>
+              value: "<env_value>"
+        # Additional containers (sidecars/init) can be added as extra "- name:" items under containers
+      volumes:  # Defined at Pod spec level, outside containers
+        - name: <volume_name>
+          emptyDir: {}
+
+*** Above manifest is a sample reference ***
+
+* Generate a Deployment manifest imperatively without creating it:
+  kubectl create deploy <name_of_deployment> --image=<image_name>:<version> --replicas=<number> --dry-run=client -o yaml > generated_deployment.yaml
+
+* Update the container image of a Deployment:
+  kubectl set image deploy/<name_of_deployment> <container_name>=<image>:<version>
+
+* Roll back to the previous revision (word of caution: this does not update local .yaml files if applied declaratively):
+  kubectl rollout undo deploy/<name_of_deployment>
+
+* Edit a running Kubernetes object directly in your default editor and apply on save:
+  kubectl edit <resource>/<resource_name>
+
+* Scale replicas up or down:
+  kubectl scale --replicas=<number> <resource>/<resource_name>
