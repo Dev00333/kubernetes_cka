@@ -1,0 +1,13 @@
+kind: Service
+apiVersion: v1
+metadata:
+  name: clusterip-svc
+  labels:
+    env: clusterip
+spec:
+  type: ClusterIP
+  selector:
+    env: demo-1
+  ports:
+  - port: 30002
+    targetPort: 30002
